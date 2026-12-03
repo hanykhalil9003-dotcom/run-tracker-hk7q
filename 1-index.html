@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<title>عدّاد الجري</title>
+<link rel="manifest" id="mf">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b1220;--card:#162036;--card2:#1e2b47;--tx:#f2f5fb;--mut:#8fa0bf;--ok:#22c55e;--bad:#ef4444;--acc:#38bdf8;--warn:#f59e0b}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100%}
+body{padding:env(safe-area-inset-top) 14px calc(86px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+h1{font-size:22px;margin:16px 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin:12px 0}
+.big{font-size:76px;font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.big small{font-size:26px;font-weight:600;color:var(--mut);margin-inline-start:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card2);border-radius:16px;padding:12px;text-align:center}
+.stat b{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mut);font-size:14px}
+button{font:inherit;color:var(--tx);border:0;border-radius:18px;padding:18px;font-size:24px;font-weight:700;width:100%;background:var(--card2)}
+button:active{transform:scale(.98)}
+.go{background:var(--ok);color:#04210f;font-size:34px;padding:26px}
+.stop{background:var(--bad);color:#fff;font-size:30px;padding:22px}
+.pause{background:var(--warn);color:#201400}
+.row{display:flex;gap:10px}
+.small{font-size:16px;padding:12px;font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0f182b;display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid #23314f;max-width:560px;margin:auto}
+nav button{background:none;font-size:15px;padding:10px 4px;color:var(--mut);border-radius:12px}
+nav button.on{color:var(--acc);background:var(--card)}
+.hide{display:none!important}
+.note{font-size:13px;color:var(--mut);line-height:1.7}
+.gps{display:inline-block;padding:4px 12px;border-radius:99px;font-size:14px;background:var(--card2);color:var(--mut)}
+.gps.good{color:var(--ok)}.gps.weak{color:var(--warn)}.gps.none{color:var(--bad)}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #23314f}
+.item:last-child{border:0}
+.item .d{font-size:13px;color:var(--mut)}
+.item .k{font-size:22px;font-weight:700}
+.item .del{width:auto;padding:6px 12px;font-size:14px;background:#3a1f28;color:#fca5a5;border-radius:10px}
+label{display:block;margin:10px 0 6px;font-size:16px}
+input{font:inherit;width:100%;padding:14px;border-radius:14px;border:1px solid #2c3b5e;background:var(--bg);color:var(--tx);font-size:22px;text-align:center}
+.bar{height:10px;background:var(--card2);border-radius:9px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.msg{background:#3b2a07;color:#fcd34d;border-radius:14px;padding:12px;font-size:14px;line-height:1.7;margin:10px 0}
+.wk{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px}
+.wk div{flex:1;text-align:center;font-size:11px;color:var(--mut)}
+.wk i{display:block;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px;margin-bottom:3px}
+</style>
+</head>
+<body>
+
+<!-- الشاشة الرئيسية -->
+<section id="v-run">
+  <h1>🏃 عدّاد الجري</h1>
+  <p class="sub">افتح التطبيق، اضغط ابدأ، واجري. الشاشة هتفضل مفتوحة.</p>
+  <div class="card">
+    <div style="text-align:center;margin-bottom:8px"><span id="gps" class="gps none">GPS: غير مفعّل</span></div>
+    <div class="big" id="dist">0.00<small>كم</small></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="stat"><b id="time">00:00</b><span>الوقت</span></div>
+      <div class="stat"><b id="pace">--:--</b><span>الوتيرة (د/كم)</span></div>
+      <div class="stat"><b id="steps">0</b><span>خطوات (تقديري)</span></div>
+      <div class="stat"><b id="speed">0.0</b><span>كم/س</span></div>
+    </div>
+  </div>
+  <div id="warn" class="msg hide"></div>
+  <button id="bStart" class="go">▶ ابدأ الجري</button>
+  <div id="runBtns" class="hide">
+    <div class="row">
+      <button id="bPause" class="pause">⏸ إيقاف مؤقت</button>
+    </div>
+    <div style="height:10px"></div>
+    <button id="bStop" class="stop">⏹ إنهاء وحفظ</button>
+  </div>
+  <p class="note" style="margin-top:14px">الخطوات تقدير: المسافة ÷ طول خطوتك (<span id="strideTxt"></span> م، تقدر تغيّرها من الإعدادات). مش عدّاد خطوات حقيقي زي الساعة، فممكن يفرق شوية.</p>
+</section>
+
+<!-- السجل -->
+<section id="v-hist" class="hide">
+  <h1>📅 السجل</h1>
+  <div class="card">
+    <b>الأسبوع ده (من السبت)</b>
+    <div class="grid" style="margin-top:10px">
+      <div class="stat"><b id="wKm">0</b><span>كم</span></div>
+      <div class="stat"><b id="wRuns">0</b><span>مرات جري</span></div>
+      <div class="stat"><b id="wTime">0:00</b><span>الوقت الكلي</span></div>
+      <div class="stat"><b id="wSteps">0</b><span>خطوات (تقديري)</span></div>
+    </div>
+    <div class="wk" id="wkChart"></div>
+  </div>
+  <div class="card"><b>كل الجريات</b><div id="list"></div></div>
+</section>
+
+<!-- الإعدادات -->
+<section id="v-set" class="hide">
+  <h1>⚙️ الإعدادات</h1>
+  <div class="card">
+    <label for="stride">طول الخطوة بالمتر (الجري عادةً 0.7 إلى 1.1)</label>
+    <input id="stride" type="number" inputmode="decimal" step="0.01" min="0.3" max="2">
+    <p class="note">تقدير سريع: طولك بالسم × 0.65 ÷ 100 للجري الخفيف، تقريباً. جرّب وظبطها لحد ما الرقم يقارب الحقيقي.</p>
+  </div>
+  <div class="card">
+    <b>نسخة احتياطية</b>
+    <p class="note">البيانات محفوظة على تليفونك بس (داخل المتصفح). لو مسحت بيانات المتصفح هتضيع، فخد نسخة من وقت لوقت.</p>
+    <button id="bExp" class="small">⬇ تصدير نسخة احتياطية</button>
+    <div style="height:8px"></div>
+    <button id="bImp" class="small">⬆ استرجاع من نسخة</button>
+    <input type="file" id="file" accept="application/json" class="hide">
+  </div>
+  <div class="card note">
+    <b style="font-size:16px;color:var(--tx)">ملاحظات</b><br>
+    • المسافة من GPS التليفون، دقتها بتقل جنب العمارات العالية أو جوه مبنى.<br>
+    • لازم تسمح للموقع، وتخلي التطبيق مفتوح والشاشة شغالة أثناء الجري.<br>
+    • لتثبيته: من قائمة كروم اختار "إضافة إلى الشاشة الرئيسية".
+  </div>
+</section>
+
+<nav>
+  <button data-v="run" class="on">🏃<br>الجري</button>
+  <button data-v="hist">📅<br>السجل</button>
+  <button data-v="set">⚙️<br>الإعدادات</button>
+</nav>
+
+<script>
+"use strict";
+const KEY="runapp.v1", CUR="runapp.current";
+const $=id=>document.getElementById(id);
+const ar=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]); // not used for numbers: keep latin digits for clarity
+
+// ---------- التخزين ----------
+function load(){try{return Object.assign({runs:[],stride:0.75},JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return{runs:[],stride:0.75}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+let db=load();
+
+// ---------- الحسابات ----------
+function hav(a,b){const R=6371000,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lon-a.lon)*t;
+  const x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function fmtT(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60,p=n=>String(n).padStart(2,"0");return h?`${h}:${p(m)}:${p(c)}`:`${p(m)}:${p(c)}`}
+function fmtPace(sec,km){if(km<0.05||sec<=0)return"--:--";const p=sec/km;if(p>3600)return"--:--";return fmtT(p)}
+function stepsOf(m,stride){return Math.round(m/stride)}
+
+// ---------- حالة الجري ----------
+let S=null,watchId=null,tick=null,wake=null,lastAccept=null;
+const MAX_ACC=30, MIN_STEP=4, MAX_SPEED=8.5; // متر، متر، م/ث (~30 كم/س)
+
+function newState(){return{start:Date.now(),dist:0,movedMs:0,pausedMs:0,pausedAt:null,last:null,pts:[],warm:0}}
+function elapsed(){ // ms excluding pauses
+  if(!S)return 0;const end=S.pausedAt||Date.now();return end-S.start-S.pausedMs}
+
+// معالجة نقطة GPS (نفس الدالة بتستخدمها المحاكاة في الاختبار)
+function onPos(p){
+  if(!S||S.pausedAt)return;
+  const c=p.coords,pt={lat:c.latitude,lon:c.longitude,acc:c.accuracy,t:p.timestamp||Date.now()};
+  setGps(pt.acc);
+  if(pt.acc>MAX_ACC)return;                 // دقة ضعيفة: تجاهل
+  if(!S.last){S.last=pt;S.pts.push([pt.lat,pt.lon,pt.t]);persist();return}
+  const d=hav(S.last,pt),dt=(pt.t-S.last.t)/1000;
+  if(dt<=0)return;
+  if(d<Math.max(MIN_STEP,pt.acc*0.35))return; // ضوضاء/وقوف
+  if(d/dt>MAX_SPEED)return;                 // قفزة غير منطقية
+  S.dist+=d;S.last=pt;S.pts.push([pt.lat,pt.lon,pt.t]);persist();render();
+}
+function onErr(e){
+  const m={1:"مفيش إذن للموقع. افتح إعدادات الموقع للموقع ده واسمح له.",2:"مش قادر أحدد موقعك. اطلع مكان مفتوح.",3:"GPS بطيء. استنى شوية."}[e.code]||"مشكلة في GPS";
+  warn(m);setGps(null);
+}
+function setGps(acc){const g=$("gps");
+  if(acc==null){g.className="gps none";g.textContent="GPS: مشكلة";return}
+  if(acc<=15){g.className="gps good";g.textContent="GPS: ممتاز ±"+Math.round(acc)+"م"}
+  else if(acc<=MAX_ACC){g.className="gps weak";g.textContent="GPS: مقبول ±"+Math.round(acc)+"م"}
+  else{g.className="gps none";g.textContent="GPS: ضعيف ±"+Math.round(acc)+"م (بتجاهل)"}}
+function warn(t){const w=$("warn");if(!t){w.classList.add("hide");return}w.textContent=t;w.classList.remove("hide")}
+function persist(){try{localStorage.setItem(CUR,JSON.stringify(S))}catch(e){}}
+
+async function getWake(){try{if("wakeLock"in navigator){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>{wake=null})}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S&&!S.pausedAt&&!wake)getWake();});
+
+function startRun(resume){
+  if(!S)S=newState();
+  warn(location.protocol==="file:"?"التطبيق مفتوح كملف. GPS ممكن ما يشتغلش إلا لو الصفحة على رابط https.":"");
+  if(navigator.geolocation&&!window.__SIM){
+    watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  } else if(!navigator.geolocation){warn("المتصفح ده مش بيدعم GPS.")}
+  getWake();
+  tick=setInterval(render,1000);
+  $("bStart").classList.add("hide");$("runBtns").classList.remove("hide");
+  $("bPause").textContent="⏸ إيقاف مؤقت";
+  persist();render();
+}
+function pauseToggle(){
+  if(!S)return;
+  if(S.pausedAt){S.pausedMs+=Date.now()-S.pausedAt;S.pausedAt=null;S.last=null;$("bPause").textContent="⏸ إيقاف مؤقت";getWake()}
+  else{S.pausedAt=Date.now();$("bPause").textContent="▶ كمّل";if(wake){wake.release();wake=null}}
+  persist();render();
+}
+function stopRun(){
+  if(!S)return;
+  const sec=elapsed()/1000,km=S.dist/1000;
+  if(navigator.geolocation&&watchId!=null)navigator.geolocation.clearWatch(watchId);
+  watchId=null;clearInterval(tick);if(wake){wake.release();wake=null}
+  localStorage.removeItem(CUR);
+  if(km<0.02){S=null;resetUI();alert("الجري قصير جداً (أقل من 20 متر)، ماتحفظش.");return}
+  if(!confirm(`حفظ الجري؟\n${km.toFixed(2)} كم في ${fmtT(sec)}`)){/* still save: do not lose data */}
+  db.runs.unshift({id:Date.now(),date:S.start,sec:Math.round(sec),m:Math.round(S.dist),stride:db.stride,steps:stepsOf(S.dist,db.stride)});
+  save();S=null;resetUI();renderHist();show("hist");
+}
+function resetUI(){
+  $("bStart").classList.remove("hide");$("runBtns").classList.add("hide");warn("");
+  $("gps").className="gps none";$("gps").textContent="GPS: غير مفعّل";render();
+}
+function render(){
+  const m=S?S.dist:0,sec=S?elapsed()/1000:0,km=m/1000;
+  $("dist").innerHTML=km.toFixed(2)+"<small>كم</small>";
+  $("time").textContent=fmtT(sec);
+  $("pace").textContent=fmtPace(sec,km);
+  $("steps").textContent=stepsOf(m,db.stride).toLocaleString("en");
+  $("speed").textContent=sec>5&&km>0?(km/(sec/3600)).toFixed(1):"0.0";
+}
+
+// ---------- السجل ----------
+function weekStart(t){const d=new Date(t);d.setHours(0,0,0,0);const k=(d.getDay()+1)%7;d.setDate(d.getDate()-k);return d} // السبت
+const DAYS=["سبت","أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة"];
+function renderHist(){
+  const ws=weekStart(Date.now()).getTime(),wk=db.runs.filter(r=>r.date>=ws);
+  const km=wk.reduce((a,r)=>a+r.m,0)/1000,sec=wk.reduce((a,r)=>a+r.sec,0),st=wk.reduce((a,r)=>a+r.steps,0);
+  $("wKm").textContent=km.toFixed(1);$("wRuns").textContent=wk.length;$("wTime").textContent=fmtT(sec);$("wSteps").textContent=st.toLocaleString("en");
+  const per=[0,0,0,0,0,0,0];wk.forEach(r=>{per[Math.floor((r.date-ws)/864e5)]+=r.m/1000});
+  const mx=Math.max(1,...per);
+  $("wkChart").innerHTML=per.map((v,i)=>`<div><i style="height:${Math.round(v/mx*60)}px"></i>${DAYS[i]}</div>`).join("");
+  const L=$("list");
+  if(!db.runs.length){L.innerHTML='<p class="note">لسه مفيش جريات. ابدأ أول جرية!</p>';return}
+  L.innerHTML=db.runs.map(r=>{const d=new Date(r.date),k=r.m/1000;
+    return `<div class="item"><div><div class="k">${k.toFixed(2)} كم</div>
+    <div class="d">${d.toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})} · ${d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})}</div>
+    <div class="d">⏱ ${fmtT(r.sec)} · وتيرة ${fmtPace(r.sec,k)} د/كم · ~${r.steps.toLocaleString("en")} خطوة (تقديري)</div></div>
+    <button class="del" data-id="${r.id}">حذف</button></div>`}).join("");
+}
+$("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;
+  if(confirm("تحذف الجرية دي؟")){db.runs=db.runs.filter(r=>String(r.id)!==id);save();renderHist()}});
+
+// ---------- الإعدادات ----------
+$("stride").value=db.stride;$("strideTxt").textContent=db.stride;
+$("stride").addEventListener("change",()=>{let v=parseFloat($("stride").value);if(!(v>=0.3&&v<=2)){v=0.75;$("stride").value=v}
+  db.stride=v;save();$("strideTxt").textContent=v;render()});
+$("bExp").onclick=()=>{const b=new Blob([JSON.stringify(db,null,1)],{type:"application/json"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download="running-backup-"+new Date().toISOString().slice(0,10)+".json";a.click()};
+$("bImp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.runs))throw 0;
+  const ids=new Set(db.runs.map(r=>r.id));j.runs.forEach(r=>{if(!ids.has(r.id))db.runs.push(r)});
+  db.runs.sort((a,b)=>b.date-a.date);if(j.stride)db.stride=j.stride;save();renderHist();$("stride").value=db.stride;alert("تم الاسترجاع ✅")}catch(x){alert("الملف ده مش نسخة صحيحة")}};
+
+// ---------- التنقل ----------
+function show(v){["run","hist","set"].forEach(k=>$("v-"+k).classList.toggle("hide",k!==v));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="hist")renderHist()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+$("bStart").onclick=()=>startRun();$("bPause").onclick=pauseToggle;$("bStop").onclick=stopRun;
+
+// manifest مضمّن
+try{const mf={name:"عدّاد الجري",short_name:"الجري",lang:"ar",dir:"rtl",display:"standalone",background_color:"#0b1220",theme_color:"#0b1220",start_url:"."};
+  $("mf").href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:"application/manifest+json"}))}catch(e){}
+
+// استرجاع جرية كانت شغالة لو الصفحة اتقفلت
+try{const c=JSON.parse(localStorage.getItem(CUR)||"null");
+  if(c&&c.start&&Date.now()-c.start<12*36e5){S=c;S.last=null;if(!S.pausedAt)S.pausedAt=Date.now();startRun();$("bPause").textContent="▶ كمّل";warn("الصفحة اتقفلت أثناء الجري. اضغط كمّل علشان تكمل من حيث وقفت.")}
+  else localStorage.removeItem(CUR)}catch(e){}
+render();renderHist();
+
+// خطاف للاختبار فقط
+window.__t={onPos,startRun,stopRun,pauseToggle,get S(){return S},hav};
+</script>
+</body>
+</html>
